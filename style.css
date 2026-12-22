@@ -56,10 +56,10 @@ header .selam { margin:0 0 4px; color:var(--cini); font-weight:600; }
 main.say { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
 div.say { position:relative; display:flex; flex-direction:column; min-height:calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 .say header { margin-bottom:6px; padding:0 46px; min-height:48px; text-align:center; }
-.anahtar { position:absolute; top:0; width:44px; height:44px; padding:10px; color:var(--cini); }
-.anahtar.ses { left:-6px; } .anahtar.titresim { right:-6px; }
+.anahtarlar { position:absolute; z-index:2; top:-4px; right:-8px; display:flex; flex-direction:column; }
+.anahtar { width:46px; height:46px; padding:9px; color:var(--cini); }
 .anahtar[aria-pressed=false] { color:var(--soluk); }
-.anahtar svg { display:block; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.anahtar svg { display:block; width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .say h1 { font-size:21px; }
 #alan { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:8px 0; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; border-radius:20px; }
 .dokun { position:relative; flex:1; display:flex; }
@@ -69,6 +69,7 @@ div.say { position:relative; display:flex; flex-direction:column; min-height:cal
 #parilti { position:absolute; inset:0; border-radius:50%; opacity:0; background:radial-gradient(circle,transparent 35%,var(--cini)); }
 .dalga { position:absolute; inset:20%; border-radius:50%; border:3px solid var(--cini); opacity:0; pointer-events:none; }
 .y1 { stop-color:var(--y1); } .y2 { stop-color:var(--cini); } .y3 { stop-color:var(--y3); } .s1 { stop-color:var(--s1); } .s2 { stop-color:var(--s2); } .m1 { stop-color:var(--mercan); } .m2 { stop-color:var(--m2); }
+#zAr,#zAd { max-width:calc(100% - 88px); }
 #zAr { font-size:30px; line-height:1.5; }
 #zAd { font-size:19px; font-weight:600; overflow-wrap:anywhere; }
 .tesbih { position:relative; width:min(84vw,40dvh,340px); aspect-ratio:1; margin:6px 0; }

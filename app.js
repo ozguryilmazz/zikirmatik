@@ -1,5 +1,6 @@
 "use strict";
 const ISIM = "Ekrem";
+const SURUM_NO = 6; // sw.js içindeki SURUM ile birlikte artır
 const ANAHTAR = "zikirmatik-veri";
 const $ = s => document.querySelector(s);
 const fmt = n => Number(n).toLocaleString("tr-TR");
@@ -214,8 +215,8 @@ const BONCUK = Array.from({ length: 33 }, (_, i) => {
 const IKON = {
   ses: `<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>`,
   sesAcik: `<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>`,
-  titresim: `<rect x="8" y="4" width="8" height="16" rx="2"/>`,
-  titresimAcik: `<path d="M4.8 9v6M19.2 9v6M2 10.5v3M22 10.5v3"/>`
+  titresim: `<rect x="8" y="4.5" width="8" height="15" rx="1.8"/><path d="M11 16.8h2M5.4 7.5L3.6 9.75l1.8 2.25-1.8 2.25 1.8 2.25M18.6 7.5l1.8 2.25-1.8 2.25 1.8 2.25-1.8 2.25"/>`,
+  titresimAcik: ""
 };
 function anahtarHTML(tur) {
   const acik = tur === "ses" ? veri.ayar.ses : titresimAcik();
@@ -233,7 +234,7 @@ function ayarDegis(tur) {
 }
 function sayHTML() {
   const o = aktifOge();
-  return `<div class="say">${anahtarHTML("ses")}${anahtarHTML("titresim")}<header><p class="selam">${esc(o.kisi)}</p><h1>${esc(o.baslik)}</h1></header>
+  return `<div class="say"><div class="anahtarlar">${anahtarHTML("ses")}${anahtarHTML("titresim")}</div><header><p class="selam">${esc(o.kisi)}</p><h1>${esc(o.baslik)}</h1></header>
     <div class="dokun"><button id="alan" aria-label="Say">
       <span id="zAr" class="ar" lang="ar" dir="rtl"></span><span id="zAd"></span>
       <span class="tesbih"><i class="dalga"></i><i class="dalga"></i>
@@ -307,7 +308,8 @@ function kayitHTML() {
     <label class="ayar">Görünüm<select id="aTema">${[["oto", "Telefona uy"], ["koyu", "Koyu"], ["acik", "Açık"]].map(([v, a]) => `<option value="${v}" ${veri.ayar.tema === v ? "selected" : ""}>${a}</option>`).join("")}</select></label>
     <h2>Yedek</h2><p>Sayılar yalnızca bu telefonda durur. Uygulamayı silmeden önce yedek al.</p>
     <div class="ikili"><button class="ikincil" data-is="yedekAl">Yedek al</button><button class="ikincil" data-is="yedekYukle">Yedeği yükle</button></div>
-    <input type="file" id="dosya" accept=".json,application/json" hidden>`;
+    <input type="file" id="dosya" accept=".json,application/json" hidden>
+    <p class="ipucu">Sürüm ${SURUM_NO}</p>`;
 }
 
 function ciz(yeni) {
@@ -430,7 +432,20 @@ document.addEventListener("visibilitychange", () => {
   if (!$("#kapali").hidden) uyanikTut();
   if (sonGun !== gunAnahtari()) { sonGun = gunAnahtari(); if (!pencere.open) ciz(); }
 });
-temaUygula(); ciz();
+temaUygula();
+try { const s = sessionStorage.getItem("zikirmatik-sekme"); if (["virdler", "hatim", "say", "kayit"].includes(s)) sekme = s; sessionStorage.removeItem("zikirmatik-sekme"); } catch {}
+ciz();
 titretEkle($("#kapali .dokun"));
 navigator.storage?.persist?.().catch(() => {});
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  // Yeni sürüm inince uygulama kendini yeniler. Sayım ya da açık pencere bölünmesin diye uygun anı bekler.
+  let yenile = false, sonDokunus = 0;
+  let ilkKurulum = !navigator.serviceWorker.controller;
+  document.addEventListener("pointerdown", () => { sonDokunus = Date.now(); }, true);
+  const dene = () => { if (yenile && !pencere.open && $("#kapali").hidden && sekme !== "ebced" && Date.now() - sonDokunus > 3000) { yenile = false; sessionStorage.setItem("zikirmatik-sekme", sekme); location.reload(); } };
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (ilkKurulum) { ilkKurulum = false; return; } yenile = true; dene(); });
+  setInterval(dene, 2000);
+  navigator.serviceWorker.register("sw.js").then(k => {
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) k.update().catch(() => {}); });
+  }).catch(() => {});
+}
