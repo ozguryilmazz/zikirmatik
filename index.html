@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr" data-tema="koyu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zikirmatik</title>
+<meta name="description" content="Ekrem için hazırlanmış zikirmatik.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c1b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zikirmatik">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="ekran"></main>
+<nav id="sekmeler" aria-label="Bölümler">
+  <button data-git="virdler"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg>Virdler</button>
+  <button data-git="hatim"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-8.5 6"/><path d="M12 8v4l3 2"/></svg>Hatimler</button>
+  <button data-git="say"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="18" cy="15" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="6" cy="15" r="2"/><circle cx="6" cy="8" r="2"/></svg>Say</button>
+  <button data-git="ebced"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z"/></svg>Ebced</button>
+  <button data-git="kayit"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg>Kayıtlar</button>
+</nav>
+<dialog id="pencere"></dialog>
+<div id="kapali" hidden>
+  <button id="kapaliAlan" aria-label="Say"><span id="kapaliSayi"></span><span id="kapaliIpucu">Ekranın herhangi bir yerine dokun</span></button>
+  <button id="kapaliCik">Çıkmak için basılı tut</button>
+</div>
+<div id="bildirim" role="status" aria-live="polite"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
