@@ -54,8 +54,12 @@ header .selam { margin:0 0 4px; color:var(--cini); font-weight:600; }
 .halka text { fill:var(--yazi); font-size:19px; font-weight:700; text-anchor:middle; }
 
 main.say { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
-div.say { display:flex; flex-direction:column; min-height:calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-.say header { margin-bottom:6px; text-align:center; }
+div.say { position:relative; display:flex; flex-direction:column; min-height:calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.say header { margin-bottom:6px; padding:0 46px; min-height:48px; text-align:center; }
+.anahtar { position:absolute; top:0; width:44px; height:44px; padding:10px; color:var(--cini); }
+.anahtar.ses { left:-6px; } .anahtar.titresim { right:-6px; }
+.anahtar[aria-pressed=false] { color:var(--soluk); }
+.anahtar svg { display:block; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .say h1 { font-size:21px; }
 #alan { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:8px 0; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; border-radius:20px; }
 .dokun { position:relative; flex:1; display:flex; }

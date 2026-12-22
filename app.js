@@ -86,8 +86,11 @@ function vurus(sonra = 0, guc = .9) {
 // Ek vuruşlar kodla tetiklenir; iOS 26.5 ve sonrası bunları engeller, orada tek vuruş kalır.
 let iosTitresim = !navigator.vibrate && "switch" in HTMLInputElement.prototype;
 let ekVurus = 0;
+const titresimAcik = () => veri.ayar.titresim !== false; // eski kayıtlarda bu ayar yok, açık sayılır
 function titretEkle(kap) {
-  if (!iosTitresim || !kap || kap.querySelector(".titret")) return;
+  if (!kap) return;
+  if (!titresimAcik()) { kap.querySelector(".titret")?.remove(); return; }
+  if (!iosTitresim || kap.querySelector(".titret")) return;
   kap.insertAdjacentHTML("beforeend", `<label class="titret" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>`);
   kap.querySelector(".titret input").addEventListener("click", e => {
     if (!e.isTrusted) return;
@@ -96,6 +99,7 @@ function titretEkle(kap) {
   });
 }
 const titre = p => {
+  if (!titresimAcik()) { ekVurus = 0; return; }
   if (iosTitresim) ekVurus = Array.isArray(p) ? 3 : p >= 60 ? 2 : 0;
   else try { navigator.vibrate?.(p); } catch {}
 };
@@ -207,9 +211,29 @@ const BONCUK = Array.from({ length: 33 }, (_, i) => {
   const a = (i + 1) / 34 * 2 * Math.PI - Math.PI / 2;
   return `<circle class="boncuk" cx="${(150 + 122 * Math.cos(a)).toFixed(1)}" cy="${(150 + 122 * Math.sin(a)).toFixed(1)}" r="9"/>`;
 }).join("");
+const IKON = {
+  ses: `<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>`,
+  sesAcik: `<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>`,
+  titresim: `<rect x="8" y="4" width="8" height="16" rx="2"/>`,
+  titresimAcik: `<path d="M4.8 9v6M19.2 9v6M2 10.5v3M22 10.5v3"/>`
+};
+function anahtarHTML(tur) {
+  const acik = tur === "ses" ? veri.ayar.ses : titresimAcik();
+  return `<button class="anahtar ${tur}" data-is="${tur}Degis" aria-pressed="${!!acik}" aria-label="${tur === "ses" ? "Ses" : "Titreşim"}"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON[tur]}${acik ? IKON[tur + "Acik"] : `<path d="M4 3.5l16 17"/>`}</svg></button>`;
+}
+function ayarDegis(tur) {
+  const acik = tur === "ses" ? !veri.ayar.ses : !titresimAcik();
+  veri.ayar[tur] = acik; kaydet();
+  document.querySelectorAll(".dokun").forEach(titretEkle);
+  const b = $(".anahtar." + tur);
+  if (b) { b.outerHTML = anahtarHTML(tur); $(".anahtar." + tur).focus({ preventScroll: true }); }
+  if (acik && tur === "ses") { sesHazirla(); setTimeout(() => nota(1100, .06, 0, .15), 80); }
+  if (acik && tur === "titresim") titre(30);
+  bildir(`${tur === "ses" ? "Ses" : "Titreşim"} ${acik ? "açık" : "kapalı"}`, 1200);
+}
 function sayHTML() {
   const o = aktifOge();
-  return `<div class="say"><header><p class="selam">${esc(o.kisi)}</p><h1>${esc(o.baslik)}</h1></header>
+  return `<div class="say">${anahtarHTML("ses")}${anahtarHTML("titresim")}<header><p class="selam">${esc(o.kisi)}</p><h1>${esc(o.baslik)}</h1></header>
     <div class="dokun"><button id="alan" aria-label="Say">
       <span id="zAr" class="ar" lang="ar" dir="rtl"></span><span id="zAd"></span>
       <span class="tesbih"><i class="dalga"></i><i class="dalga"></i>
@@ -279,6 +303,7 @@ function kayitHTML() {
     ${bugun.length ? `<h2>Bugün çekilenler</h2><ul class="liste">${bugun.map(([id, n]) => { const o = ogeBul(id); return `<li><span>${esc(o ? o.baslik : "Silinen zikir")}</span><b>${fmt(n)}</b></li>`; }).join("")}</ul>` : ""}
     <h2>Ayarlar</h2>
     <label class="ayar">Sayma sesi<input type="checkbox" id="aSes" ${veri.ayar.ses ? "checked" : ""}></label>
+    <label class="ayar">Titreşim<input type="checkbox" id="aTitresim" ${titresimAcik() ? "checked" : ""}></label>
     <label class="ayar">Görünüm<select id="aTema">${[["oto", "Telefona uy"], ["koyu", "Koyu"], ["acik", "Açık"]].map(([v, a]) => `<option value="${v}" ${veri.ayar.tema === v ? "selected" : ""}>${a}</option>`).join("")}</select></label>
     <h2>Yedek</h2><p>Sayılar yalnızca bu telefonda durur. Uygulamayı silmeden önce yedek al.</p>
     <div class="ikili"><button class="ikincil" data-is="yedekAl">Yedek al</button><button class="ikincil" data-is="yedekYukle">Yedeği yükle</button></div>
@@ -318,6 +343,8 @@ const sayiOku = id => { const n = parseInt($(id).value, 10); return n > 0 && n <
 
 /* ---------- İşler ---------- */
 const ISLER = {
+  sesDegis: () => ayarDegis("ses"),
+  titresimDegis: () => ayarDegis("titresim"),
   geri: geriAl,
   oku: () => bilgiAc(aktifOge()),
   kapali: kapaliAc,
@@ -365,14 +392,15 @@ document.addEventListener("input", e => {
   if (e.target.id === "eAr") { ebcedGirdi.ar = e.target.value; ebcedSonuc(); }
 });
 document.addEventListener("change", async e => {
-  if (e.target.id === "aSes") { veri.ayar.ses = e.target.checked; kaydet(); }
+  if (e.target.id === "aSes") ayarDegis("ses");
+  if (e.target.id === "aTitresim") ayarDegis("titresim");
   if (e.target.id === "aTema") { veri.ayar.tema = e.target.value; kaydet(); temaUygula(); }
   if (e.target.id === "dosya" && e.target.files[0]) {
     let d = null; try { d = JSON.parse(await e.target.files[0].text()); } catch {}
     e.target.value = "";
     if (!gecerliMi(d)) return bildir("Bu dosya bir Zikirmatik yedeği değil.");
     pencereAc(`<h2>Yedek yüklensin mi?</h2><p>Yedekte toplam ${fmt(d.toplam)} zikir var. Bu telefondaki ${fmt(veri.toplam)} zikirlik kaydın yerine geçer.</p>${dugmeler("Yükle")}`,
-      () => { veri = d; kaydet(); temaUygula(); ciz(); bildir("Yedek yüklendi."); });
+      () => { veri = d; kaydet(); temaUygula(); ciz(); titretEkle($("#kapali .dokun")); bildir("Yedek yüklendi."); });
   }
 });
 
