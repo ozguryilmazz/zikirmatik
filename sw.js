@@ -1,5 +1,5 @@
 // Dosyalarda değişiklik yaptığında SURUM'u artır, yoksa telefonlar eski sürümde kalır.
-const SURUM = "zikirmatik-3";
+const SURUM = "zikirmatik-4";
 const DOSYALAR = ["./", "index.html", "style.css", "data.js", "app.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(
   caches.open(SURUM).then(c => c.addAll(DOSYALAR.map(d => new Request(d, { cache: "reload" })))).then(() => self.skipWaiting())));

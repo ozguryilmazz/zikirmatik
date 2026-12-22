@@ -1,5 +1,5 @@
-:root { --zemin:#0c1b3a; --yuzey:#152a52; --cizgi:#2c4576; --yazi:#eef4fc; --soluk:#a9bddb; --cini:#45c4d6; --cini-yazi:#06222c; --mercan:#ff7a66; --ip:#3a5488; color-scheme:dark; }
-[data-tema=acik] { --zemin:#e9f0f8; --yuzey:#fff; --cizgi:#c3d2e6; --yazi:#10234a; --soluk:#4c6186; --cini:#0b7285; --cini-yazi:#fff; --mercan:#c8402c; --ip:#a9bdd9; color-scheme:light; }
+:root { --zemin:#0c1b3a; --yuzey:#152a52; --cizgi:#2c4576; --yazi:#eef4fc; --soluk:#a9bddb; --cini:#45c4d6; --cini-yazi:#06222c; --mercan:#ff7a66; --ip:#3a5488; --disk1:#28498a; --disk2:#122650; --kenar:#5f86c4; --golge:#030918b3; --y1:#d5fbff; --y3:#167f94; --s1:#2b4679; --s2:#101f42; --m2:#c2402f; color-scheme:dark; }
+[data-tema=acik] { --zemin:#e9f0f8; --yuzey:#fff; --cizgi:#c3d2e6; --yazi:#10234a; --soluk:#4c6186; --cini:#0b7285; --cini-yazi:#fff; --mercan:#c8402c; --ip:#a9bdd9; --disk1:#ffffff; --disk2:#d3e1f1; --kenar:#ffffff; --golge:#3d5d8c59; --y1:#8fdce8; --y3:#06505e; --s1:#ffffff; --s2:#c5d5e8; --m2:#8f2718; color-scheme:light; }
 * { box-sizing:border-box; margin:0; }
 [hidden] { display:none !important; }
 html { background:var(--zemin); -webkit-text-size-adjust:100%; }
@@ -61,17 +61,20 @@ div.say { display:flex; flex-direction:column; min-height:calc(100dvh - 96px - e
 .dokun { position:relative; flex:1; display:flex; }
 .titret,.titret input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; touch-action:manipulation; }
 #gizliAnahtar { position:fixed; left:-200px; top:0; opacity:0; pointer-events:none; }
-#parilti { fill:var(--cini); opacity:0; }
+#disk { position:absolute; inset:20%; border-radius:50%; background:radial-gradient(circle at 50% 18%,var(--disk1),var(--disk2) 78%); box-shadow:inset 0 1.5px 1px var(--kenar),inset 0 -10px 22px #0000001f,0 14px 28px var(--golge),0 3px 6px var(--golge); }
+#parilti { position:absolute; inset:0; border-radius:50%; opacity:0; background:radial-gradient(circle,transparent 35%,var(--cini)); }
+.dalga { position:absolute; inset:20%; border-radius:50%; border:3px solid var(--cini); opacity:0; pointer-events:none; }
+.y1 { stop-color:var(--y1); } .y2 { stop-color:var(--cini); } .y3 { stop-color:var(--y3); } .s1 { stop-color:var(--s1); } .s2 { stop-color:var(--s2); } .m1 { stop-color:var(--mercan); } .m2 { stop-color:var(--m2); }
 #zAr { font-size:30px; line-height:1.5; }
 #zAd { font-size:19px; font-weight:600; overflow-wrap:anywhere; }
 .tesbih { position:relative; width:min(84vw,40dvh,340px); aspect-ratio:1; margin:6px 0; }
 .tesbih svg { width:100%; height:100%; overflow:visible; }
 .ip { fill:none; stroke:var(--ip); stroke-width:1.5; }
-.boncuk { fill:var(--zemin); stroke:var(--ip); stroke-width:2; transform-box:fill-box; transform-origin:center; transition:transform .16s; }
-.boncuk.yanik { fill:var(--cini); stroke:var(--cini); }
+.boncuk { fill:url(#gSonuk); stroke:var(--ip); stroke-width:1; transform-box:fill-box; transform-origin:center; transition:transform .16s; }
+.boncuk.yanik { fill:url(#gYanik); stroke:var(--y3); }
 .boncuk.son { transform:scale(1.3); }
-.imame { fill:var(--mercan); }
-.yol,#yay { fill:none; stroke-width:4; stroke:var(--cizgi); }
+.imame { fill:url(#gImame); }
+.yol,#yay { fill:none; stroke-width:5; stroke:var(--cizgi); }
 #yay { stroke:var(--mercan); stroke-linecap:round; transform:rotate(-90deg); transform-origin:center; }
 .orta { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 #sayi { font-size:68px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.03em; }

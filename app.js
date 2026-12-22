@@ -73,6 +73,14 @@ function nota(f, sure, sonra = 0, guc = .25) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(guc, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + sure);
   o.connect(g).connect(ses.destination); o.start(t); o.stop(t + sure + .02);
 }
+// Tok, kalın vuruş: titreşimin ayarlanamadığı iPhone'da hoparlörden elde hissedilsin diye.
+function vurus(sonra = 0, guc = .9) {
+  if (!veri.ayar.ses || !ses || ses.state !== "running") return;
+  const t = ses.currentTime + sonra, o = ses.createOscillator(), g = ses.createGain();
+  o.type = "triangle"; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(75, t + .16);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(guc, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + .24);
+  o.connect(g).connect(ses.destination); o.start(t); o.stop(t + .26);
+}
 // iPhone'da navigator.vibrate yok. Orada sayma alanının üstüne görünmez bir sistem anahtarı konur;
 // parmak ona gerçekten değdiğinde iOS hafif bir titreşim verir (gücü ayarlanamaz).
 // Ek vuruşlar kodla tetiklenir; iOS 26.5 ve sonrası bunları engeller, orada tek vuruş kalır.
@@ -93,11 +101,11 @@ const titre = p => {
 };
 const TEPKI = {
   tik: () => { nota(1100, .04, 0, .1); titre(10); },
-  33: () => { nota(660, .35); titre(70); },
-  100: () => { nota(660, .25); nota(880, .4, .16); titre([70, 60, 70]); },
+  33: () => { vurus(); vurus(.17); nota(660, .45, .17, .1); titre(70); },
+  100: () => { vurus(); vurus(.17); vurus(.34); nota(660, .3, .17, .1); nota(880, .5, .34, .1); titre([70, 60, 70]); },
   1000: () => { nota(660, .25); nota(880, .25, .16); nota(1100, .5, .32); titre([90, 60, 90, 60, 90]); },
-  asama: () => { nota(523, .3); nota(784, .6, .2); titre([200, 80, 200]); },
-  bitti: () => { nota(523, .4); nota(659, .4, .2); nota(784, .4, .4); nota(1047, 1, .6); titre([300, 100, 300, 100, 500]); }
+  asama: () => { vurus(); vurus(.2); nota(523, .3); nota(784, .6, .2); titre([200, 80, 200]); },
+  bitti: () => { vurus(); vurus(.2); vurus(.4); nota(523, .4); nota(659, .4, .2); nota(784, .4, .4); nota(1047, 1, .6); titre([300, 100, 300, 100, 500]); }
 };
 
 /* ---------- Sayma ---------- */
@@ -119,18 +127,23 @@ function ekle(adet, sessiz) {
     const n = o.tur === "serbest" ? s.sayi : s.ic;
     (n % 1000 === 0 ? TEPKI[1000] : n % 100 === 0 ? TEPKI[100] : n % 33 === 0 ? TEPKI[33] : TEPKI.tik)();
   }
-  sayacGuncelle(); solma();
+  sayacGuncelle(); solma(s.bitti || s.i !== once.i || (!sessiz && (o.tur === "serbest" ? s.sayi : s.ic) % 33 === 0));
   return adet;
 }
-// Her sayımda sayı belirir, halkanın içi hafifçe parlayıp söner.
+// Her sayımda düğme basılır, sayı belirir, içi parlayıp söner. Tur bitince halka dalgalanır.
 const azHareket = matchMedia("(prefers-reduced-motion: reduce)");
 let solmalar = [];
-function solma() {
+function solma(turBitti) {
   if (azHareket.matches) return;
-  solmalar.forEach(a => a.cancel());
-  solmalar = [["#sayi", [.3, 1], 260], ["#parilti", [.24, 0], 420], ["#kapaliSayi", [.4, 1], 260]].flatMap(([s, o, duration]) => {
-    const el = $(s); return el ? [el.animate({ opacity: o }, { duration, easing: "ease-out" })] : [];
-  });
+  solmalar.forEach(a => a.cancel()); solmalar = [];
+  const oynat = (el, kare, ayar) => { if (el) solmalar.push(el.animate(kare, { easing: "ease-out", ...ayar })); };
+  oynat($("#disk"), [{ transform: "scale(1)" }, { transform: "scale(.95)", offset: .3 }, { transform: "scale(1)" }], { duration: 230 });
+  oynat($("#sayi"), [{ opacity: .25, transform: "translateY(7px)" }, { opacity: 1, transform: "none" }], { duration: 240 });
+  oynat($("#parilti"), [{ opacity: turBitti ? 1 : .6 }, { opacity: 0 }], { duration: turBitti ? 1100 : 450 });
+  oynat($("#kapaliSayi"), [{ opacity: .4 }, { opacity: 1 }], { duration: 260 });
+  if (!turBitti) return;
+  document.querySelectorAll(".dalga").forEach((d, i) => oynat(d, [{ opacity: .9, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.75)" }], { duration: 900, delay: i * 170 }));
+  document.querySelectorAll(".boncuk").forEach((b, i) => oynat(b, [{ transform: "scale(1)" }, { transform: "scale(1.45)" }, { transform: "scale(1)" }], { duration: 320, delay: i * 14 }));
 }
 function geriAl() {
   const o = aktifOge(), p = { ...ilerleme(o) };
@@ -199,10 +212,15 @@ function sayHTML() {
   return `<div class="say"><header><p class="selam">${esc(o.kisi)}</p><h1>${esc(o.baslik)}</h1></header>
     <div class="dokun"><button id="alan" aria-label="Say">
       <span id="zAr" class="ar" lang="ar" dir="rtl"></span><span id="zAd"></span>
-      <span class="tesbih"><svg viewBox="0 0 300 300" aria-hidden="true"><circle class="ip" cx="150" cy="150" r="122"/>${BONCUK}
-        <path class="imame" d="M150 8c7 9 9 16 9 23a9 9 0 0 1-18 0c0-7 2-14 9-23z"/>
-        <circle id="parilti" cx="150" cy="150" r="98"/><circle class="yol" cx="150" cy="150" r="100"/><circle id="yay" cx="150" cy="150" r="100" pathLength="100"/></svg>
-        <span class="orta"><b id="sayi"></b><span id="hedef"></span></span></span>
+      <span class="tesbih"><i class="dalga"></i><i class="dalga"></i>
+        <svg viewBox="0 0 300 300" aria-hidden="true"><defs>
+          <radialGradient id="gYanik" cx=".36" cy=".3" r=".8"><stop class="y1" offset="0"/><stop class="y2" offset=".42"/><stop class="y3" offset="1"/></radialGradient>
+          <radialGradient id="gSonuk" cx=".36" cy=".3" r=".85"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></radialGradient>
+          <linearGradient id="gImame" x1="0" x2="1"><stop class="m1" offset="0"/><stop class="m2" offset="1"/></linearGradient></defs>
+        <circle class="ip" cx="150" cy="150" r="122"/>${BONCUK}
+        <path class="imame" d="M150 4c7 9 9 17 9 25a9 9 0 0 1-18 0c0-8 2-16 9-25z"/>
+        <circle class="yol" cx="150" cy="150" r="101"/><circle id="yay" cx="150" cy="150" r="101" pathLength="100"/></svg>
+        <span id="disk"><span id="parilti"></span><span class="orta"><b id="sayi"></b><span id="hedef"></span></span></span></span>
       <span id="asama"></span>
     </button></div>
     <div class="araclar"><button data-is="geri">Geri al</button><button data-is="toplu">Toplu ekle</button><button data-is="sifirla">Sıfırla</button><button data-is="oku">Bilgi</button></div>
