@@ -27,9 +27,10 @@
 </nav>
 <dialog id="pencere"></dialog>
 <div id="kapali" hidden>
-  <button id="kapaliAlan" aria-label="Say"><span id="kapaliSayi"></span><span id="kapaliIpucu">Ekranın herhangi bir yerine dokun</span></button>
+  <div class="dokun"><button id="kapaliAlan" aria-label="Say"><span id="kapaliSayi"></span><span id="kapaliIpucu">Ekranın herhangi bir yerine dokun</span></button></div>
   <button id="kapaliCik">Çıkmak için basılı tut</button>
 </div>
+<label id="gizliAnahtar" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
 <div id="bildirim" role="status" aria-live="polite"></div>
 <script src="data.js"></script>
 <script src="app.js"></script>

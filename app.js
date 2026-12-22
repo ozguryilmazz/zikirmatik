@@ -73,9 +73,26 @@ function nota(f, sure, sonra = 0, guc = .25) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(guc, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + sure);
   o.connect(g).connect(ses.destination); o.start(t); o.stop(t + sure + .02);
 }
-const titre = p => { try { navigator.vibrate?.(p); } catch {} };
+// iPhone'da navigator.vibrate yok. Orada sayma alanının üstüne görünmez bir sistem anahtarı konur;
+// parmak ona gerçekten değdiğinde iOS hafif bir titreşim verir (gücü ayarlanamaz).
+// Ek vuruşlar kodla tetiklenir; iOS 26.5 ve sonrası bunları engeller, orada tek vuruş kalır.
+let iosTitresim = !navigator.vibrate && "switch" in HTMLInputElement.prototype;
+let ekVurus = 0;
+function titretEkle(kap) {
+  if (!iosTitresim || !kap || kap.querySelector(".titret")) return;
+  kap.insertAdjacentHTML("beforeend", `<label class="titret" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>`);
+  kap.querySelector(".titret input").addEventListener("click", e => {
+    if (!e.isTrusted) return;
+    for (let i = 1; i <= ekVurus; i++) setTimeout(() => $("#gizliAnahtar").click(), i * 80);
+    ekVurus = 0;
+  });
+}
+const titre = p => {
+  if (iosTitresim) ekVurus = Array.isArray(p) ? 3 : p >= 60 ? 2 : 0;
+  else try { navigator.vibrate?.(p); } catch {}
+};
 const TEPKI = {
-  tik: () => { nota(1100, .04, 0, .1); titre(12); },
+  tik: () => { nota(1100, .04, 0, .1); titre(10); },
   33: () => { nota(660, .35); titre(70); },
   100: () => { nota(660, .25); nota(880, .4, .16); titre([70, 60, 70]); },
   1000: () => { nota(660, .25); nota(880, .25, .16); nota(1100, .5, .32); titre([90, 60, 90, 60, 90]); },
@@ -100,10 +117,20 @@ function ekle(adet, sessiz) {
   else if (s.i !== once.i) { TEPKI.asama(); bildir(`Şimdi: ${zikirOf(s.a).ad}. ${s.a.not || ""}`, 6000); }
   else if (!sessiz) {
     const n = o.tur === "serbest" ? s.sayi : s.ic;
-    (n % 1000 === 0 ? TEPKI[1000] : n % 100 === 0 ? TEPKI[100] : n % 100 % 33 === 0 ? TEPKI[33] : TEPKI.tik)();
+    (n % 1000 === 0 ? TEPKI[1000] : n % 100 === 0 ? TEPKI[100] : n % 33 === 0 ? TEPKI[33] : TEPKI.tik)();
   }
-  sayacGuncelle(s.i !== once.i);
+  sayacGuncelle(); solma();
   return adet;
+}
+// Her sayımda sayı belirir, halkanın içi hafifçe parlayıp söner.
+const azHareket = matchMedia("(prefers-reduced-motion: reduce)");
+let solmalar = [];
+function solma() {
+  if (azHareket.matches) return;
+  solmalar.forEach(a => a.cancel());
+  solmalar = [["#sayi", [.3, 1], 260], ["#parilti", [.24, 0], 420], ["#kapaliSayi", [.4, 1], 260]].flatMap(([s, o, duration]) => {
+    const el = $(s); return el ? [el.animate({ opacity: o }, { duration, easing: "ease-out" })] : [];
+  });
 }
 function geriAl() {
   const o = aktifOge(), p = { ...ilerleme(o) };
@@ -170,14 +197,14 @@ const BONCUK = Array.from({ length: 33 }, (_, i) => {
 function sayHTML() {
   const o = aktifOge();
   return `<div class="say"><header><p class="selam">${esc(o.kisi)}</p><h1>${esc(o.baslik)}</h1></header>
-    <button id="alan" aria-label="Say">
+    <div class="dokun"><button id="alan" aria-label="Say">
       <span id="zAr" class="ar" lang="ar" dir="rtl"></span><span id="zAd"></span>
       <span class="tesbih"><svg viewBox="0 0 300 300" aria-hidden="true"><circle class="ip" cx="150" cy="150" r="122"/>${BONCUK}
         <path class="imame" d="M150 8c7 9 9 16 9 23a9 9 0 0 1-18 0c0-7 2-14 9-23z"/>
-        <circle class="yol" cx="150" cy="150" r="100"/><circle id="yay" cx="150" cy="150" r="100" pathLength="100"/></svg>
+        <circle id="parilti" cx="150" cy="150" r="98"/><circle class="yol" cx="150" cy="150" r="100"/><circle id="yay" cx="150" cy="150" r="100" pathLength="100"/></svg>
         <span class="orta"><b id="sayi"></b><span id="hedef"></span></span></span>
       <span id="asama"></span>
-    </button>
+    </button></div>
     <div class="araclar"><button data-is="geri">Geri al</button><button data-is="toplu">Toplu ekle</button><button data-is="sifirla">Sıfırla</button><button data-is="oku">Bilgi</button></div>
     <button class="ana genis" data-is="kapali">Ekrana bakmadan say</button></div>`;
 }
@@ -245,7 +272,7 @@ function ciz(yeni) {
   $("#ekran").innerHTML = { virdler: virdlerHTML, hatim: hatimHTML, say: sayHTML, ebced: ebcedHTML, kayit: kayitHTML }[sekme]();
   $("#ekran").className = sekme;
   document.querySelectorAll("#sekmeler button").forEach(b => b.dataset.git === sekme ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  if (sekme === "say") sayacGuncelle();
+  if (sekme === "say") { titretEkle($("#ekran .dokun")); sayacGuncelle(); }
   if (sekme === "ebced") ebcedSonuc();
   if (yeni) window.scrollTo(0, 0);
 }
@@ -313,7 +340,7 @@ document.addEventListener("click", e => {
   else if ((b.id === "alan" || b.id === "kapaliAlan") && e.detail === 0) ekle(1); // klavye ve VoiceOver
 });
 document.addEventListener("pointerdown", e => {
-  if (e.button === 0 && e.target.closest("#alan, #kapaliAlan")) ekle(1);
+  if (e.button === 0 && e.target.closest(".dokun")) ekle(1);
 });
 document.addEventListener("input", e => {
   if (e.target.id === "eAd") { ebcedGirdi = { ad: e.target.value, ar: arapcayaCevir(e.target.value) }; $("#eAr").value = ebcedGirdi.ar; ebcedSonuc(); }
@@ -340,7 +367,7 @@ const cik = $("#kapaliCik");
 cik.addEventListener("pointerdown", () => { cik.classList.add("basili"); cikis = setTimeout(kapaliKapat, 900); });
 ["pointerup", "pointerleave", "pointercancel"].forEach(o => cik.addEventListener(o, () => { cik.classList.remove("basili"); clearTimeout(cikis); }));
 cik.addEventListener("click", e => { if (e.detail === 0) kapaliKapat(); });
-document.addEventListener("contextmenu", e => { if (e.target.closest("#kapali, #alan")) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if (e.target.closest("#kapali, .dokun")) e.preventDefault(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#kapali").hidden) kapaliKapat(); });
 
 /* ---------- Başlangıç ---------- */
@@ -358,5 +385,6 @@ document.addEventListener("visibilitychange", () => {
   if (sonGun !== gunAnahtari()) { sonGun = gunAnahtari(); if (!pencere.open) ciz(); }
 });
 temaUygula(); ciz();
+titretEkle($("#kapali .dokun"));
 navigator.storage?.persist?.().catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
